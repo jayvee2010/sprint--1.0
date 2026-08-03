@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'theme/sprint_theme.dart';
 import 'app_shell.dart';
+import 'data/data_repository.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://mpvosrsrnzzqzxfvdzqs.supabase.co',
+    publishableKey: 'sb_publishable_lvyGLas_LVI0K4PgalKapg_hdDFC9wS',
+  );
+  await DataRepository.initialize();
   runApp(const SprintVenueApp());
 }
 

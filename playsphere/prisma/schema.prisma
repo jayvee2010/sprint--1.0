@@ -1,0 +1,935 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──────────────────────────────────────────────
+// USER & AUTH
+// ──────────────────────────────────────────────
+
+enum UserRole {
+  PLAYER
+  OWNER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?
+  displayName   String?
+  phone         String?
+  photoURL      String?
+  role          UserRole  @default(PLAYER)
+  firebaseUid   String?   @unique
+  emailVerified Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  playerProfile       PlayerProfile?
+  ownerProfile        OwnerProfile?
+  venueReviews        VenueReview[]
+  bookings            Booking[]
+  bookingPlayers      BookingPlayer[]
+  posts               Post[]
+  comments            Comment[]
+  friendRequestsSent  FriendRequest[]     @relation("FriendRequestsSent")
+  friendRequestsRecv  FriendRequest[]     @relation("FriendRequestsReceived")
+  friendships         Friendship[]        @relation("UserFriendships")
+  communities         CommunityMember[]
+  rewards             RewardTransaction[]
+  notifications       Notification[]
+  healthData          HealthData[]
+  giftCards           GiftCard[]
+  giftCardsRedeemed   GiftCardRedeemed[]
+  sportsPreferences   SportPreference[]
+  calendarEvents      CalendarEvent[]
+  matchStats          MatchStat[]
+  feedbacks           Feedback[]
+  aiInsights          AIInsight[]
+  leaderboardEntries  LeaderboardEntry[]
+  refundRequests      RefundRequest[]
+  sessions            SessionBundle[]
+  sessionUsage        SessionUsage[]
+  qrCodes             QRCode[]
+  bookingsAsPlayer    Booking[]           @relation("BookingPlayerRef")
+  couponsRedeemed     CouponRedemption[]
+
+  @@map("users")
+}
+
+// ──────────────────────────────────────────────
+// PROFILES
+// ──────────────────────────────────────────────
+
+model PlayerProfile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio           String?
+  dateOfBirth   DateTime?
+  gender        String?
+  city          String?
+  state         String?
+  avatarUrl     String?
+  totalMatches  Int      @default(0)
+  totalWins     Int      @default(0)
+  totalLosses   Int      @default(0)
+  totalSpend    Float    @default(0)
+  rewardsPoints Int      @default(0)
+  healthPoints  Int      @default(0)
+  streak        Int      @default(0)
+  level         Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  achievements Achievement[]
+  badges       Badge[]
+  identities   SportsIdentity[]
+  venues       PlayerVenueStats[]
+
+  @@map("player_profiles")
+}
+
+model OwnerProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName String?
+  phone       String?
+  address     String?
+  gstNumber   String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  venues Venue[]
+
+  @@map("owner_profiles")
+}
+
+// ──────────────────────────────────────────────
+// SPORTS IDENTITY SYSTEM (KEY DIFFERENTIATOR)
+// ──────────────────────────────────────────────
+
+model SportsIdentity {
+  id           String   @id @default(uuid())
+  playerId     String
+  player       PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  sportId      String
+  sport        Sport    @relation(fields: [sportId], references: [id])
+  skillLevel   String?  // Beginner, Intermediate, Advanced, Pro
+  matchesPlayed Int     @default(0)
+  wins         Int      @default(0)
+  losses       Int      @default(0)
+  winRate      Float    @default(0)
+  streak       Int      @default(0)
+  bestRating   Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  matchStats MatchStat[]
+  insights   AIInsight[]
+
+  @@unique([playerId, sportId])
+  @@map("sports_identities")
+}
+
+model Achievement {
+  id          String   @id @default(uuid())
+  playerId    String
+  player      PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  icon        String?
+  category    String   // Milestone, Streak, Skill, Social, Fitness
+  unlockedAt  DateTime @default(now())
+
+  @@map("achievements")
+}
+
+model Badge {
+  id          String   @id @default(uuid())
+  playerId    String
+  player      PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  imageUrl    String?
+  tier        String?  // Bronze, Silver, Gold, Platinum
+  earnedAt    DateTime @default(now())
+
+  @@map("badges")
+}
+
+model PlayerVenueStats {
+  id         String   @id @default(uuid())
+  playerId   String
+  player     PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  venueId    String
+  venue      Venue    @relation(fields: [venueId], references: [id])
+  visits     Int      @default(0)
+  totalSpend Float    @default(0)
+  lastVisit  DateTime?
+  rating     Float?
+
+  @@unique([playerId, venueId])
+  @@map("player_venue_stats")
+}
+
+// ──────────────────────────────────────────────
+// VENUES & SPORTS
+// ──────────────────────────────────────────────
+
+model Venue {
+  id            String   @id @default(uuid())
+  ownerId       String?
+  owner         OwnerProfile? @relation(fields: [ownerId], references: [id])
+  name          String
+  description   String?
+  aiDescription String?  // AI-generated description
+  location      String
+  latitude      Float
+  longitude     Float
+  city          String
+  state         String?
+  pincode       String?
+  area          String?
+  phone         String?
+  email         String?
+  website       String?
+  images        String[]  @default([])
+  coverImage    String?
+  openingTime   String   @default("06:00")
+  closingTime   String   @default("23:00")
+  rating        Float    @default(0)
+  reviewCount   Int      @default(0)
+  featured      Boolean  @default(false)
+  verified      Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  courts       Court[]
+  amenities    VenueAmenity[]
+  reviews      VenueReview[]
+  bookings     Booking[]
+  slots        BookingSlot[]
+  schedules    PricingRule[]
+  stats        PlayerVenueStats[]
+  posts        Post[]
+  events       CommunityEvent[]
+  faqs         FAQ[]
+  qrCodes      QRCode[]
+
+  @@map("venues")
+}
+
+model Sport {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  label    String
+  icon     String?
+  color    String?
+  isActive Boolean @default(true)
+
+  courts       Court[]
+  identities   SportsIdentity[]
+  preferences  SportPreference[]
+  matches      Match[]
+  leaderboards LeaderboardEntry[]
+
+  @@map("sports")
+}
+
+model Court {
+  id          String  @id @default(uuid())
+  venueId     String
+  venue       Venue   @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  sportId     String
+  sport       Sport   @relation(fields: [sportId], references: [id])
+  name        String
+  description String?
+  surface     String? // Grass, Clay, Hard, Synthetic, Wood
+  indoor      Boolean @default(false)
+  capacity    Int     @default(10)
+  pricePerHour Float  @default(0)
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  slots    BookingSlot[]
+  bookings Booking[]
+  schedules PricingRule[]
+  images   CourtImage[]
+
+  @@map("courts")
+}
+
+model CourtImage {
+  id       String @id @default(uuid())
+  courtId  String
+  court    Court  @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  url      String
+  caption  String?
+  order    Int    @default(0)
+
+  @@map("court_images")
+}
+
+model VenueAmenity {
+  id       String  @id @default(uuid())
+  venueId  String
+  venue    Venue   @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  name     String  // Parking, Washrooms, Lockers, Floodlights, Equipment, Water, Seating, Cafe, FirstAid
+  available Boolean @default(true)
+  notes    String?
+
+  @@unique([venueId, name])
+  @@map("venue_amenities")
+}
+
+model FAQ {
+  id       String @id @default(uuid())
+  venueId  String
+  venue    Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  question String
+  answer   String
+  order    Int    @default(0)
+
+  @@map("faqs")
+}
+
+// ──────────────────────────────────────────────
+// BOOKING SYSTEM
+// ──────────────────────────────────────────────
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  RESCHEDULED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+model BookingSlot {
+  id         String   @id @default(uuid())
+  venueId    String
+  venue      Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  courtId    String
+  court      Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  date       DateTime
+  startTime  String   // "06:00"
+  endTime    String   // "07:00"
+  price      Float    @default(0)
+  isBooked   Boolean  @default(false)
+  status     String   @default("AVAILABLE") // AVAILABLE, BOOKED, BLOCKED, EXPIRED
+  createdAt  DateTime @default(now())
+
+  booking Booking?
+
+  @@unique([courtId, date, startTime])
+  @@index([venueId, date])
+  @@index([courtId, date])
+  @@map("booking_slots")
+}
+
+model Booking {
+  id            String        @id @default(uuid())
+  bookingNumber String        @unique @default(uuid())
+  userId        String?
+  user          User?         @relation("BookingPlayerRef", fields: [userId], references: [id])
+  venueId       String
+  venue         Venue         @relation(fields: [venueId], references: [id])
+  courtId       String
+  court         Court         @relation(fields: [courtId], references: [id])
+  slotId        String?       @unique
+  slot          BookingSlot?  @relation(fields: [slotId], references: [id])
+  date          DateTime
+  startTime     String
+  endTime       String
+  totalAmount   Float
+  discount      Float         @default(0)
+  finalAmount   Float
+  status        BookingStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentMethod String?       // CARD, UPI, WALLET, CASH
+  qrCodeData    String?
+  isRated       Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  players      BookingPlayer[]
+  transactions Transaction[]
+  refunds      RefundRequest[]
+  reviews      VenueReview[]
+  sessionUsage SessionUsage?
+  giftCard     GiftCardRedeemed[]
+  feedbacks    Feedback[]
+
+  @@index([userId])
+  @@index([venueId])
+  @@index([courtId, date])
+  @@map("bookings")
+}
+
+model BookingPlayer {
+  id        String   @id @default(uuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  name      String
+  phone     String?
+  isCreator Boolean  @default(false)
+
+  @@map("booking_players")
+}
+
+model PricingRule {
+  id            String   @id @default(uuid())
+  venueId       String
+  venue         Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  courtId       String?
+  court         Court?   @relation(fields: [courtId], references: [id])
+  name          String
+  daysOfWeek    Int[]    // 0=Sun, 1=Mon, ...
+  startTime     String
+  endTime       String
+  adjustmentType String   // PERCENTAGE, FIXED
+  adjustmentValue Float
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@map("pricing_rules")
+}
+
+// ──────────────────────────────────────────────
+// PAYMENTS & TRANSACTIONS
+// ──────────────────────────────────────────────
+
+model Transaction {
+  id              String   @id @default(uuid())
+  bookingId       String?
+  booking         Booking? @relation(fields: [bookingId], references: [id])
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id])
+  amount          Float
+  type            String   // BOOKING, REFUND, WALLET_CREDIT, GIFT_CARD, SESSION_BUNDLE
+  status          String   @default("COMPLETED")
+  paymentMethod   String?  // CARD, UPI, WALLET, CASH, STRIPE, RAZORPAY
+  stripePaymentId String?
+  stripeSessionId String?
+  description     String?
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([bookingId])
+  @@map("transactions")
+}
+
+model RefundRequest {
+  id          String   @id @default(uuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  amount      Float
+  reason      String
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED, PROCESSED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  processedAt DateTime?
+  notes       String?
+
+  @@map("refund_requests")
+}
+
+// ──────────────────────────────────────────────
+// SESSION BUNDLES & GIFT CARDS
+// ──────────────────────────────────────────────
+
+model SessionBundle {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String   // 5_SESSION, 10_SESSION, MONTHLY, TEAM
+  totalSessions Int
+  usedSessions  Int      @default(0)
+  amountPaid    Float
+  expiresAt     DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  usages SessionUsage[]
+
+  @@map("session_bundles")
+}
+
+model SessionUsage {
+  id           String   @id @default(uuid())
+  bundleId     String
+  bundle       SessionBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id])
+  usedAt       DateTime @default(now())
+
+  @@map("session_usages")
+}
+
+model GiftCard {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  senderId    String
+  sender      User     @relation(fields: [senderId], references: [id])
+  recipientId String?
+  recipient   User?    @relation("GiftCardRedeemed", fields: [recipientId], references: [id])
+  amount      Float
+  balance     Float
+  message     String?
+  isActive    Boolean  @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  redeemedAt  DateTime?
+
+  redemptions GiftCardRedeemed[]
+
+  @@map("gift_cards")
+}
+
+model GiftCardRedeemed {
+  id        String   @id @default(uuid())
+  giftCardId String
+  giftCard  GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  amount    Float
+  redeemedAt DateTime @default(now())
+
+  @@map("gift_card_redemptions")
+}
+
+// ──────────────────────────────────────────────
+// SOCIAL & COMMUNITY
+// ──────────────────────────────────────────────
+
+model Community {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  coverImage  String?
+  sportId     String?
+  sport       Sport?   @relation(fields: [sportId], references: [id])
+  venueId     String?
+  venue       Venue?   @relation(fields: [venueId], references: [id])
+  isPrivate   Boolean  @default(false)
+  womenOnly   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members  CommunityMember[]
+  posts    Post[]
+  events   CommunityEvent[]
+
+  @@map("communities")
+}
+
+model CommunityMember {
+  id          String   @id @default(uuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String    @default("MEMBER") // MEMBER, MODERATOR, ADMIN
+  joinedAt    DateTime  @default(now())
+
+  @@unique([communityId, userId])
+  @@map("community_members")
+}
+
+model Post {
+  id          String   @id @default(uuid())
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id])
+  content     String
+  imageUrls   String[] @default([])
+  type        String   @default("POST") // POST, EVENT, MATCH_INVITE
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  comments Comment[]
+  likes    Like[]
+
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+model FriendRequest {
+  id        String   @id @default(uuid())
+  senderId  String
+  sender    User     @relation("FriendRequestsSent", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver  User     @relation("FriendRequestsReceived", fields: [receiverId], references: [id], onDelete: Cascade)
+  status    String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, BLOCKED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@map("friend_requests")
+}
+
+model Friendship {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation("UserFriendships", fields: [userId], references: [id], onDelete: Cascade)
+  friendId  String
+  friend    User     @relation(fields: [friendId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, friendId])
+  @@map("friendships")
+}
+
+model CommunityEvent {
+  id          String   @id @default(uuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  venueId     String?
+  venue       Venue?   @relation(fields: [venueId], references: [id])
+  title       String
+  description String?
+  date        DateTime
+  startTime   String
+  endTime     String
+  maxPlayers  Int?
+  createdAt   DateTime @default(now())
+
+  @@map("community_events")
+}
+
+// ──────────────────────────────────────────────
+// REVIEWS & FEEDBACK
+// ──────────────────────────────────────────────
+
+model VenueReview {
+  id            String   @id @default(uuid())
+  venueId       String
+  venue         Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  bookingId     String?
+  booking       Booking? @relation(fields: [bookingId], references: [id])
+  rating        Int      // 1-5
+  content       String?
+  aiSummary     String?  // AI-generated summary
+  turfQuality   Int?
+  cleanliness   Int?
+  staff         Int?
+  parking       Int?
+  washrooms     Int?
+  equipment     Int?
+  lighting      Int?
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, venueId])
+  @@map("venue_reviews")
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  content   String
+  sentiment String?  // POSITIVE, NEUTRAL, NEGATIVE (AI-detected)
+  aiProcessed Boolean @default(false)
+  aiResponse String? // AI rewritten version
+  category  String?  // SUGGESTION, COMPLAINT, PRAISE
+  createdAt DateTime @default(now())
+
+  @@map("feedbacks")
+}
+
+// ──────────────────────────────────────────────
+// MATCHES & STATISTICS
+// ──────────────────────────────────────────────
+
+model Match {
+  id          String   @id @default(uuid())
+  sportId     String
+  sport       Sport    @relation(fields: [sportId], references: [id])
+  venueId     String?
+  venue       Venue?   @relation(fields: [venueId], references: [id])
+  title       String?
+  date        DateTime
+  winnerId    String?  // Player ID
+  mvpId       String?  // Player ID
+  status      String   @default("SCHEDULED") // SCHEDULED, ONGOING, COMPLETED, CANCELLED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stats MatchStat[]
+
+  @@map("matches")
+}
+
+model MatchStat {
+  id             String   @id @default(uuid())
+  matchId        String
+  match          Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  playerId       String
+  player         User     @relation(fields: [playerId], references: [id])
+  sportIdentityId String?
+  sportIdentity  SportsIdentity? @relation(fields: [sportIdentityId], references: [id])
+  team           String?  // Team A, Team B
+  goals          Int      @default(0)
+  assists        Int      @default(0)
+  runs           Int      @default(0)
+  wickets        Int      @default(0)
+  points         Int      @default(0)
+  isWinner       Boolean  @default(false)
+  isMVP          Boolean  @default(false)
+  minutesPlayed  Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@unique([matchId, playerId])
+  @@map("match_stats")
+}
+
+// ──────────────────────────────────────────────
+// HEALTH & FITNESS
+// ──────────────────────────────────────────────
+
+model HealthData {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  steps     Int      @default(0)
+  calories  Float    @default(0)
+  distance  Float    @default(0)
+  workouts  Int      @default(0)
+  activeMinutes Int  @default(0)
+  source    String   @default("MANUAL") // MANUAL, GOOGLE_FIT, APPLE_HEALTH
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("health_data")
+}
+
+// ──────────────────────────────────────────────
+// REWARDS & GAMIFICATION
+// ──────────────────────────────────────────────
+
+model RewardTransaction {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points    Int
+  type      String   // EARNED, REDEEMED, EXPIRED
+  reason    String   // BOOKING, REVIEW, LOGIN, FRIEND_INVITE, FITNESS, COMMUNITY
+  referenceId String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("reward_transactions")
+}
+
+model Coupon {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  description String?
+  discountType String  // PERCENTAGE, FIXED
+  discountValue Float
+  minAmount   Float    @default(0)
+  maxUses     Int?
+  usedCount   Int      @default(0)
+  expiresAt   DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  bookingId String?
+  usedAt    DateTime @default(now())
+
+  @@map("coupon_redemptions")
+}
+
+// ──────────────────────────────────────────────
+// NOTIFICATIONS
+// ──────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // BOOKING_REMINDER, MATCH_INVITE, REWARD, FRIEND_REQUEST, PROMO, SLOT_AVAILABLE
+  title     String
+  body      String?
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model SportPreference {
+  id      String @id @default(uuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sportId String
+  sport   Sport  @relation(fields: [sportId], references: [id])
+
+  @@unique([userId, sportId])
+  @@map("sport_preferences")
+}
+
+// ──────────────────────────────────────────────
+// CALENDAR & QR
+// ──────────────────────────────────────────────
+
+model CalendarEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String?  // Google Calendar event ID
+  title     String
+  description String?
+  startTime DateTime
+  endTime   DateTime
+  eventType String   // BOOKING, MATCH, TOURNAMENT, REMINDER
+  referenceId String? // Booking ID, Match ID, etc.
+  createdAt DateTime @default(now())
+
+  @@map("calendar_events")
+}
+
+model QRCode {
+  id        String   @id @default(uuid())
+  venueId   String?
+  venue     Venue?   @relation(fields: [venueId], references: [id])
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  bookingId String?
+  type      String   // BOOKING_VERIFICATION, VENUE_CHECKIN, ATTENDANCE
+  data      String
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@map("qr_codes")
+}
+
+// ──────────────────────────────────────────────
+// AI INSIGHTS
+// ──────────────────────────────────────────────
+
+model AIInsight {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identityId String?
+  identity  SportsIdentity? @relation(fields: [identityId], references: [id])
+  type      String   // SKILL_ANALYSIS, PERFORMANCE_TREND, RECOMMENDATION, PLAYER_INSIGHT
+  title     String
+  content   String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("ai_insights")
+}
+
+// ──────────────────────────────────────────────
+// LEADERBOARDS
+// ──────────────────────────────────────────────
+
+model LeaderboardEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sportId   String
+  sport     Sport    @relation(fields: [sportId], references: [id])
+  category  String   // FRIENDS, CITY, STATE, MONTHLY, ALL_TIME
+  score     Int      @default(0)
+  rank      Int?
+  period    String   // WEEKLY, MONTHLY, YEARLY, ALL_TIME
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@index([sportId, category, period])
+  @@map("leaderboard_entries")
+}
+
+// ──────────────────────────────────────────────
+// SPORTS NEWS
+// ──────────────────────────────────────────────
+
+model NewsArticle {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  content     String?
+  imageUrl    String?
+  source      String?
+  url         String?
+  sportId     String?
+  sport       Sport?   @relation(fields: [sportId], references: [id])
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@map("news_articles")
+}

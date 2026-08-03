@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
 import '../widgets/shared_widgets.dart';
@@ -20,7 +20,7 @@ class _RegularsScreenState extends State<RegularsScreen> {
   @override
   Widget build(BuildContext context) {
     // Filter players
-    final filteredPlayers = MockData.players.where((p) {
+    final filteredPlayers = DataRepository.players.where((p) {
       if (_activeFilter == 'Regulars') {
         return p.segment == PlayerSegment.champion || p.segment == PlayerSegment.regular;
       } else if (_activeFilter == 'New') {

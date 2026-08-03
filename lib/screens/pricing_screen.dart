@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
 import '../widgets/shared_widgets.dart';
@@ -55,7 +55,7 @@ class _PricingScreenState extends State<PricingScreen> {
               onPressed: _appliedAll
                   ? null
                   : () => setState(() {
-                        _applied.addAll(List.generate(MockData.pricingSuggestions.length, (i) => i));
+                        _applied.addAll(List.generate(DataRepository.pricingSuggestions.length, (i) => i));
                         _appliedAll = true;
                       }),
               icon: Icon(_appliedAll ? Icons.check : Icons.auto_awesome, size: 16),
@@ -120,9 +120,9 @@ class _PricingScreenState extends State<PricingScreen> {
             subtitle: 'Recommended smart adjustments based on demand',
           ),
           const SizedBox(height: SprintSpacing.md),
-          for (int i = 0; i < MockData.pricingSuggestions.length; i++) ...[
+          for (int i = 0; i < DataRepository.pricingSuggestions.length; i++) ...[
             if (i > 0) const Divider(height: 24, color: SprintColors.border),
-            _buildSuggestionRow(i, MockData.pricingSuggestions[i]),
+            _buildSuggestionRow(i, DataRepository.pricingSuggestions[i]),
           ],
         ],
       ),
@@ -235,7 +235,7 @@ class _PricingScreenState extends State<PricingScreen> {
                   isExpanded: true,
                   underline: const SizedBox(),
                   items: [
-                    for (final c in MockData.courts)
+                    for (final c in DataRepository.courts)
                       DropdownMenuItem(
                         value: c.id,
                         child: Text(c.name, style: const TextStyle(fontSize: 13, color: SprintColors.textPrimary)),
@@ -372,7 +372,7 @@ class _PricingScreenState extends State<PricingScreen> {
                   ),
                   Switch(
                     value: _weatherPricingEnabled,
-                    activeColor: SprintColors.primary,
+                    activeTrackColor: SprintColors.primary,
                     onChanged: (val) {
                       setState(() => _weatherPricingEnabled = val);
                     },

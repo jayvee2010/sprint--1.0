@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenfield Sports Arena — Book Turfs Online</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Supabase JS Client -->
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    /* =========================================================================
+       CSS Variables & Reset
+       ========================================================================= */
+    :root {
+      --primary: #76D7C4;
+      --primary-dark: #45B39D;
+      --primary-surface: #0C1B19;
+      --bg: #0D0D0D;
+      --surface: #1A1A1A;
+      --surface-raised: #242424;
+      --border: #2E2E2E;
+      --border-strong: #404040;
+      --text-primary: #F2F2F2;
+      --text-secondary: #9E9E9E;
+      --text-tertiary: #616161;
+      --success: #76D7C4;
+      --warning: #FFA726;
+      --danger: #EF5350;
+      --info: #42A5F5;
+      --football: #4CAF50;
+      --badminton: #7E57C2;
+      --cricket: #26C6DA;
+      --pickleball: #FF7043;
+      --radius: 16px;
+      --radius-sm: 8px;
+      --radius-pill: 999px;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-display: 'Space Grotesk', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       Layout
+       ========================================================================= */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 80px 0;
+    }
+
+    /* =========================================================================
+       Navbar
+       ========================================================================= */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(13, 13, 13, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .navbar-brand i {
+      color: var(--primary);
+      font-size: 24px;
+    }
+
+    .navbar-links {
+      display: flex;
+      gap: 8px;
+      list-style: none;
+    }
+
+    .navbar-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s;
+    }
+
+    .navbar-links a:hover {
+      color: var(--text-primary);
+      background: var(--surface);
+    }
+
+    .nav-cta {
+      background: var(--primary) !important;
+      color: #000 !important;
+      font-weight: 600 !important;
+    }
+
+    .nav-cta:hover {
+      background: var(--primary-dark) !important;
+    }
+
+    .hamburger {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       Hero
+       ========================================================================= */
+    .hero {
+      padding-top: 148px;
+      text-align: center;
+      background: linear-gradient(180deg, var(--primary-surface) 0%, var(--bg) 100%);
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 span {
+      color: var(--primary);
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin: 0 auto 32px;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 14px 28px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      margin-top: 48px;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 28px;
+      color: var(--primary);
+    }
+
+    .hero-stat span {
+      font-size: 14px;
+      color: var(--text-tertiary);
+    }
+
+    /* =========================================================================
+       Section Headers
+       ========================================================================= */
+    .section-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .section-header h2 {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: -0.8px;
+      margin-bottom: 12px;
+    }
+
+    .section-header p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* =========================================================================
+       Courts / Cards Grid
+       ========================================================================= */
+    .courts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .court-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+
+    .court-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(118, 215, 196, 0.08);
+    }
+
+    .court-card .sport-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .court-card h3 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .court-card .surface {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .court-card .price {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: var(--font-display);
+      color: var(--primary);
+    }
+
+    .court-card .price span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-tertiary);
+      font-family: var(--font-sans);
+    }
+
+    /* =========================================================================
+       Pricing Table
+       ========================================================================= */
+    .pricing-table {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .pricing-card.featured {
+      border-color: var(--primary);
+      background: var(--primary-surface);
+    }
+
+    .pricing-card h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .pricing-card .pricing-amount {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .pricing-card .pricing-period {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+    }
+
+    .pricing-card ul {
+      list-style: none;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .pricing-card ul li {
+      padding: 6px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .pricing-card ul li i {
+      color: var(--primary);
+      margin-right: 8px;
+      font-size: 11px;
+    }
+
+    /* =========================================================================
+       Booking Form
+       ========================================================================= */
+    .booking-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .booking-form h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      transition: border 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .form-group select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239E9E9E' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .booking-form .btn {
+      width: 100%;
+      justify-content: center;
+      font-size: 16px;
+      padding: 16px;
+    }
+
+    /* =========================================================================
+       FAQ Accordion
+       ========================================================================= */
+    .faq-list {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .faq-question {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .faq-question:hover {
+      background: var(--surface-raised);
+    }
+
+    .faq-question i {
+      color: var(--text-tertiary);
+      transition: transform 0.3s;
+      font-size: 14px;
+    }
+
+    .faq-item.open .faq-question i {
+      transform: rotate(180deg);
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, padding 0.3s ease;
+      padding: 0 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .faq-item.open .faq-answer {
+      max-height: 300px;
+      padding: 0 20px 18px;
+    }
+
+    /* =========================================================================
+       Contact Form
+       ========================================================================= */
+    .contact-section {
+      background: var(--primary-surface);
+    }
+
+    .contact-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .contact-info h3 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+
+    .contact-info p {
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .contact-details {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .contact-detail-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .contact-detail-item i {
+      color: var(--primary);
+      font-size: 18px;
+      margin-top: 2px;
+      width: 24px;
+    }
+
+    .contact-detail-item strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .contact-detail-item span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .contact-form-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    .contact-form-inner textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    /* =========================================================================
+       Footer
+       ========================================================================= */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      text-align: center;
+    }
+
+    .footer p {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* =========================================================================
+       Toast Notification
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      max-width: 360px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      display: none;
+      animation: slideUp 0.3s ease;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .toast .toast-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .toast .toast-message {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* =========================================================================
+       Loading spinner
+       ========================================================================= */
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* =========================================================================
+       Responsive
+       ========================================================================= */
+    @media (max-width: 768px) {
+      .navbar-links {
+        display: none;
+      }
+
+      .hamburger {
+        display: block;
+      }
+
+      .navbar-links.open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 68px;
+        left: 0;
+        right: 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+        padding: 16px;
+      }
+
+      .hero h1 {
+        font-size: 36px;
+      }
+
+      .hero-stats {
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+
+      .hero-stat strong {
+        font-size: 22px;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .contact-wrapper {
+        grid-template-columns: 1fr;
+      }
+
+      .section-header h2 {
+        font-size: 28px;
+      }
+
+      .courts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 {
+        font-size: 28px;
+      }
+
+      .container {
+        padding: 0 16px;
+      }
+
+      section {
+        padding: 48px 0;
+      }
+
+      .booking-form {
+        padding: 20px;
+      }
+    }
+
+    /* =========================================================================
+       Confirmation Modal
+       ========================================================================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 440px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .modal-box i {
+      font-size: 48px;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+
+    .modal-box h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .modal-box p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .modal-box .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- Navbar -->
+  <!-- ===================================================================== -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="#" class="navbar-brand">
+        <i class="fas fa-bolt"></i> Greenfield Arena
+      </a>
+      <ul class="navbar-links" id="navLinks">
+        <li><a href="#courts">Courts</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#booking">Book Now</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#contact" class="nav-cta">Contact</a></li>
+      </ul>
+      <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- Hero -->
+  <!-- ===================================================================== -->
+  <section class="hero" id="home">
+    <div class="container">
+      <h1>Book premium turfs<br>at <span>Greenfield Sports Arena</span></h1>
+      <p>Football, badminton, cricket, pickleball — book your slot in seconds. Professional courts, floodlit, and ready
+        when you are.</p>
+      <div class="hero-buttons">
+        <a href="#booking" class="btn btn-primary"><i class="fas fa-calendar-check"></i> Book a Turf</a>
+        <a href="#courts" class="btn btn-outline"><i class="fas fa-info-circle"></i> Explore Courts</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong id="courtCount">5</strong><span>Courts</span></div>
+        <div class="hero-stat"><strong>6 AM – 11 PM</strong><span>Open Hours</span></div>
+        <div class="hero-stat"><strong id="playerCount">500+</strong><span>Happy Players</span></div>
+        <div class="hero-stat"><strong>Kharadi, Pune</strong><span>Location</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Courts Section -->
+  <!-- ===================================================================== -->
+  <section id="courts">
+    <div class="container">
+      <div class="section-header">
+        <h2>Our courts</h2>
+        <p>Choose from five professionally maintained courts, each purpose-built for your sport.</p>
+      </div>
+      <div class="courts-grid" id="courtsGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Pricing Section -->
+  <!-- ===================================================================== -->
+  <section id="pricing" style="background: var(--surface);">
+    <div class="container">
+      <div class="section-header">
+        <h2>Transparent pricing</h2>
+        <p>No hidden charges. What you see is what you pay.</p>
+      </div>
+      <div class="pricing-table" id="pricingGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Booking Section -->
+  <!-- ===================================================================== -->
+  <section id="booking">
+    <div class="container">
+      <div class="section-header">
+        <h2>Book your turf now</h2>
+        <p>Select a court, pick a time slot, and confirm — takes under a minute.</p>
+      </div>
+      <div class="booking-form">
+        <h3><i class="fas fa-calendar-alt" style="color: var(--primary);"></i> New Reservation</h3>
+        <div class="form-group">
+          <label for="bookCourt">Court</label>
+          <select id="bookCourt">
+            <option value="">— Select a court —</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bookDate">Date</label>
+            <input type="date" id="bookDate" />
+          </div>
+          <div class="form-group">
+            <label for="bookTime">Time Slot</label>
+            <select id="bookTime">
+              <option value="">— Select time —</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="bookName">Your Name</label>
+            <input type="text" id="bookName" placeholder="e.g. Rohan Mehta" />
+          </div>
+          <div class="form-group">
+            <label for="bookPhone">Phone Number</label>
+            <input type="tel" id="bookPhone" placeholder="+91 98765 43210" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="bookEmail">Email (for confirmation)</label>
+          <input type="email" id="bookEmail" placeholder="you@example.com" />
+        </div>
+        <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" id="bookPaid" checked style="width: auto;" />
+          <label for="bookPaid" style="font-size: 13px; margin: 0;">I will pay online (UPI / Card)</label>
+        </div>
+        <div id="priceDisplay"
+          style="text-align: center; margin-bottom: 16px; font-size: 14px; color: var(--text-secondary);">
+          Estimated price: <strong id="estimatedPrice" style="color: var(--primary); font-size: 20px;">—</strong>
+        </div>
+        <button class="btn btn-primary" onclick="submitBooking()">
+          <i class="fas fa-check-circle"></i> Confirm Booking
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- FAQ Section -->
+  <!-- ===================================================================== -->
+  <section id="faq" style="background: var(--surface);">
+    <div class="container">
+      <div class="section-header">
+        <h2>Frequently asked questions</h2>
+        <p>Everything you need to know about booking and playing at our venue.</p>
+      </div>
+      <div class="faq-list" id="faqList">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Contact Section -->
+  <!-- ===================================================================== -->
+  <section class="contact-section" id="contact">
+    <div class="container">
+      <div class="section-header">
+        <h2>Have a doubt? Ask us</h2>
+        <p>Can't find what you're looking for? Drop us a message and we'll get back to you.</p>
+      </div>
+      <div class="contact-wrapper">
+        <div class="contact-info">
+          <h3>Get in touch</h3>
+          <p>We're here to help with bookings, events, or any questions about the venue.</p>
+          <div class="contact-details">
+            <div class="contact-detail-item">
+              <i class="fas fa-map-marker-alt"></i>
+              <div>
+                <strong>Address</strong>
+                <span>Greenfield Sports Arena, Kharadi, Pune, Maharashtra 411014</span>
+              </div>
+            </div>
+            <div class="contact-detail-item">
+              <i class="fas fa-phone"></i>
+              <div>
+                <strong>Phone</strong>
+                <span>+91 98765 43210</span>
+              </div>
+            </div>
+            <div class="contact-detail-item">
+              <i class="fas fa-envelope"></i>
+              <div>
+                <strong>Email</strong>
+                <span>hello@greenfieldarena.in</span>
+              </div>
+            </div>
+            <div class="contact-detail-item">
+              <i class="fas fa-clock"></i>
+              <div>
+                <strong>Hours</strong>
+                <span>Daily: 6:00 AM – 11:00 PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="contact-form-inner">
+          <div class="form-group">
+            <label for="contactName">Your Name</label>
+            <input type="text" id="contactName" placeholder="e.g. Priya Nair" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contactEmail">Email</label>
+              <input type="email" id="contactEmail" placeholder="priya@example.com" />
+            </div>
+            <div class="form-group">
+              <label for="contactPhone">Phone</label>
+              <input type="tel" id="contactPhone" placeholder="+91 98765 12340" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="contactSubject">Subject</label>
+            <input type="text" id="contactSubject" placeholder="e.g. Booking enquiry" />
+          </div>
+          <div class="form-group">
+            <label for="contactMessage">Your Message</label>
+            <textarea id="contactMessage" placeholder="Tell us how we can help you..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitContact()">
+            <i class="fas fa-paper-plane"></i> Send Message
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Footer -->
+  <!-- ===================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Greenfield Sports Arena. Powered by Sprint Venue.</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- Confirmation Modal -->
+  <!-- ===================================================================== -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+      <i class="fas fa-check-circle"></i>
+      <h3>Booking Confirmed!</h3>
+      <p id="confirmMessage">Your court has been booked. Check your email for the confirmation details.</p>
+      <button class="btn btn-primary" onclick="closeConfirmModal()">Done</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- Toast -->
+  <!-- ===================================================================== -->
+  <div class="toast" id="toast">
+    <div class="toast-title" id="toastTitle">Success</div>
+    <div class="toast-message" id="toastMessage">Action completed.</div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JavaScript — Supabase-powered -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. Supabase Client Setup
+    // =========================================================================
+    // 🔧 Replace these with your actual Supabase project URL and anon key
+    //    from https://supabase.com/dashboard/project/_/settings/api
+    const SUPABASE_URL = 'https://mpvosrsrnzzqzxfvdzqs.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_lvyGLas_LVI0K4PgalKapg_hdDFC9wS';
+    const VENUE_ID = '00000000-0000-0000-0000-000000000001';
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // =========================================================================
+    // 2. Utility: Toast
+    // =========================================================================
+    function showToast(title, message, isError = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMessage').textContent = message;
+      t.style.borderLeft = `4px solid ${isError ? '#EF5350' : '#76D7C4'}`;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    // =========================================================================
+    // 3. Load Courts
+    // =========================================================================
+    const SPORT_COLORS = {
+      football: '#4CAF50',
+      badminton: '#7E57C2',
+      cricket: '#26C6DA',
+      tennis: '#FFEE58',
+      pickleball: '#FF7043',
+      basketball: '#FF8F00',
+    };
+
+    const SPORT_ICONS = {
+      football: 'fa-futbol',
+      badminton: 'fa-table-tennis',
+      cricket: 'fa-baseball-bat-ball',
+      tennis: 'fa-table-tennis',
+      pickleball: 'fa-table-tennis',
+      basketball: 'fa-basketball-ball',
+    };
+
+    let courtsCache = [];
+    let sportsCache = [];
+
+    async function loadCourts() {
+      try {
+        // Get sports first
+        const { data: sports } = await supabase
+          .from('sports')
+          .select('*');
+
+        sportsCache = sports || [];
+
+        // Get courts with venue filter
+        const { data: courts, error } = await supabase
+          .from('courts')
+          .select('*, sports(*)')
+          .eq('venue_id', VENUE_ID)
+          .eq('is_active', true)
+          .order('sort_order');
+
+        if (error) throw error;
+        courtsCache = courts || [];
+
+        renderCourts(courtsCache);
+        renderPricing(courtsCache);
+        populateCourtDropdown(courtsCache);
+      } catch (err) {
+        console.error('Failed to load courts:', err);
+        // Fallback: use hardcoded data if Supabase isn't configured yet
+        useFallbackData();
+      }
+    }
+
+    function useFallbackData() {
+      const fallbackCourts = [
+        { id: 'c1', name: 'Court 1', surface: 'Artificial grass', base_price: 1400, sports: { name: 'football', label: 'Football', color_hex: '#4CAF50' } },
+        { id: 'c2', name: 'Court 2', surface: 'Synthetic', base_price: 700, sports: { name: 'badminton', label: 'Badminton', color_hex: '#7E57C2' } },
+        { id: 'c3', name: 'Court 3', surface: 'Synthetic', base_price: 700, sports: { name: 'badminton', label: 'Badminton', color_hex: '#7E57C2' } },
+        { id: 'c4', name: 'Court 4', surface: 'Artificial turf', base_price: 1200, sports: { name: 'cricket', label: 'Cricket (Box)', color_hex: '#26C6DA' } },
+        { id: 'c5', name: 'Court 5', surface: 'Acrylic', base_price: 750, sports: { name: 'pickleball', label: 'Pickleball', color_hex: '#FF7043' } },
+      ];
+      courtsCache = fallbackCourts;
+      renderCourts(fallbackCourts);
+      renderPricing(fallbackCourts);
+      populateCourtDropdown(fallbackCourts);
+
+      // Load fallback FAQs
+      renderFAQs([]);
+      populateTimeSlots();
+    }
+
+    function renderCourts(courts) {
+      const grid = document.getElementById('courtsGrid');
+      grid.innerHTML = courts.map(c => {
+        const sport = c.sports || {};
+        const icon = SPORT_ICONS[sport.name] || 'fa-running';
+        const color = c.sports?.color_hex || SPORT_COLORS[sport.name] || '#76D7C4';
+        const inPeak = c.base_price * 1.4;
+        return `
+          <div class="court-card" onclick="document.getElementById('bookCourt').value='${c.id}';document.getElementById('booking').scrollIntoView({behavior:'smooth'})">
+            <div class="sport-icon" style="background: ${color}22; color: ${color};">
+              <i class="fas ${icon}"></i>
+            </div>
+            <h3>${c.name} — ${sport.label || sport.name || 'Sport'}</h3>
+            <p class="surface">${c.surface || 'Standard'}</p>
+            <div class="price">₹${Math.round(c.base_price).toLocaleString('en-IN')} <span>/ hour</span></div>
+            <div style="font-size:13px;color:var(--text-tertiary);margin-top:6px;">Peak: ₹${Math.round(inPeak).toLocaleString('en-IN')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPricing(courts) {
+      const grid = document.getElementById('pricingGrid');
+      const rates = [
+        { label: 'Off-Peak (6-9 AM)', desc: 'Early bird discount', features: ['Full court access', 'Floodlights included', 'Free parking'] },
+        { label: 'Standard (9 AM-5 PM)', desc: 'Regular daytime rate', features: ['Full court access', 'Equipment available', 'Changing rooms'] },
+        { label: 'Peak (5-9 PM)', desc: 'Evening premium rate', features: ['Full floodlights', 'Prime time slots', 'Priority booking'] },
+        { label: 'Weekend Special', desc: 'Sat & Sun flat rate', features: ['Flat ₹200 extra', 'All courts available', 'Extended play option'], featured: true },
+      ];
+
+      const lowestPrice = Math.min(...courts.map(c => c.base_price));
+      const peakPrice = lowestPrice * 1.4;
+
+      grid.innerHTML = rates.map((r, i) => `
+        <div class="pricing-card ${r.featured ? 'featured' : ''}">
+          <h3>${r.label}</h3>
+          <div class="pricing-amount">${i === 0 ? '₹' + Math.round(lowestPrice * 0.8).toLocaleString('en-IN') : i === 2 ? '₹' + Math.round(peakPrice).toLocaleString('en-IN') : '₹' + Math.round(lowestPrice).toLocaleString('en-IN')}</div>
+          <div class="pricing-period">${r.desc}</div>
+          <ul>${r.features.map(f => '<li><i class="fas fa-check"></i>' + f + '</li>').join('')}</ul>
+          <a href="#booking" class="btn ${r.featured ? 'btn-primary' : 'btn-outline'}" style="width:100%;justify-content:center;">Book Now</a>
+        </div>
+      `).join('');
+    }
+
+    function populateCourtDropdown(courts) {
+      const sel = document.getElementById('bookCourt');
+      sel.innerHTML = '<option value="">— Select a court —</option>' +
+        courts.map(c => `<option value="${c.id}">${c.name} — ${c.sports?.label || c.sports?.name || 'Sport'}</option>`).join('');
+    }
+
+    // =========================================================================
+    // 4. Time slots & Price estimation
+    // =========================================================================
+    function populateTimeSlots() {
+      const sel = document.getElementById('bookTime');
+      const hours = [];
+      for (let h = 6; h <= 22; h++) {
+        const label = h >= 12 ? `${h === 12 ? 12 : h - 12}:00 PM` : `${h}:00 AM`;
+        hours.push(`<option value="${h}">${label}</option>`);
+      }
+      sel.innerHTML = '<option value="">— Select time —</option>' + hours.join('');
+    }
+
+    // Price estimation
+    document.addEventListener('DOMContentLoaded', () => {
+      populateTimeSlots();
+
+      // Set default date to tomorrow
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('bookDate').value = tomorrow.toISOString().split('T')[0];
+      document.getElementById('bookDate').min = new Date().toISOString().split('T')[0];
+
+      // Update price on change
+      document.getElementById('bookCourt').addEventListener('change', updateEstimatedPrice);
+      document.getElementById('bookTime').addEventListener('change', updateEstimatedPrice);
+    });
+
+    function updateEstimatedPrice() {
+      const courtId = document.getElementById('bookCourt').value;
+      const hour = parseInt(document.getElementById('bookTime').value);
+      const priceEl = document.getElementById('estimatedPrice');
+
+      if (!courtId || isNaN(hour)) {
+        priceEl.textContent = '—';
+        return;
+      }
+
+      const court = courtsCache.find(c => c.id === courtId);
+      if (!court) return;
+
+      const isPeak = (hour >= 17 && hour <= 21) || (hour >= 6 && hour <= 9);
+      const price = isPeak ? court.base_price * 1.4 : court.base_price;
+      priceEl.textContent = '₹' + Math.round(price).toLocaleString('en-IN');
+    }
+
+    // =========================================================================
+    // 5. Booking Submission (uses atomic create_booking RPC)
+    // =========================================================================
+    // Uses the database function `create_booking` which wraps booking creation,
+    // slot update, player upsert, and transaction record in a single ACID
+    // transaction. This avoids partial failures.
+    //
+    // ⚠️ PAYMENT INTEGRATION GAP
+    //    The "Pay online" checkbox records the booking as unpaid (is_paid = false)
+    //    and marks it as "pending" in the slot grid. To actually collect payments,
+    //    integrate a payment gateway like Razorpay or Stripe:
+    //      1. On submit, create a payment order via the gateway's API
+    //      2. On payment success callback, call supabase.rpc('confirm_payment',...)
+    //      3. The RPC updates is_paid=true and the slot status to 'confirmed'
+    //    See backend/README.md (Payment Integration section) for details.
+    // =========================================================================
+    async function submitBooking() {
+      const courtId = document.getElementById('bookCourt').value;
+      const date = document.getElementById('bookDate').value;
+      const hour = document.getElementById('bookTime').value;
+      const name = document.getElementById('bookName').value.trim();
+      const phone = document.getElementById('bookPhone').value.trim();
+      const email = document.getElementById('bookEmail').value.trim();
+      const paidOnline = document.getElementById('bookPaid').checked;
+
+      if (!courtId || !date || !hour || !name || !phone) {
+        showToast('Missing fields', 'Please fill in all required fields (court, date, time, name, phone).', true);
+        return;
+      }
+
+      if (!email) {
+        showToast('Email required', 'Please provide an email for the booking confirmation.', true);
+        return;
+      }
+
+      const court = courtsCache.find(c => c.id === courtId);
+      if (!court) {
+        showToast('Invalid court', 'Please select a valid court.', true);
+        return;
+      }
+
+      const parsedHour = parseInt(hour);
+      const isPeak = (parsedHour >= 17 && parsedHour <= 21) || (parsedHour >= 6 && parsedHour <= 9);
+      const price = isPeak ? court.base_price * 1.4 : court.base_price;
+
+      // Show loading state
+      const btn = document.querySelector('#booking .btn-primary');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Booking...';
+
+      try {
+        // Use the atomic create_booking RPC (database function)
+        const { data: result, error } = await supabase.rpc('create_booking', {
+          p_venue_id: VENUE_ID,
+          p_player_name: name,
+          p_player_phone: phone,
+          p_email: email,
+          p_court_id: courtId,
+          p_booking_date: date,
+          p_slot_hour: parsedHour,
+          p_price: Math.round(price),
+          p_is_paid: paidOnline ? false : true,   // online = pending confirmation
+          p_payment_method: paidOnline ? 'UPI' : 'Cash',
+          p_source: 'website'
+        });
+
+        if (error) throw error;
+
+        if (result && result.error) {
+          showToast('Slot unavailable', result.error, true);
+          return;
+        }
+
+        // Show confirmation modal with booking details
+        const bookingId = result?.booking_id ? result.booking_id.slice(0, 8) : '';
+        showConfirmModal(
+          `Court booked for ${name} on ${date} at ${hour}:00. ` +
+          `Booking reference: #${bookingId}. Confirmation sent to ${email}.` +
+          (paidOnline ? ' Payment is pending — pay at venue or complete online. Please carry cash/UPI.' : '')
+        );
+
+        // Reset form
+        document.getElementById('bookName').value = '';
+        document.getElementById('bookPhone').value = '';
+        document.getElementById('bookEmail').value = '';
+        document.getElementById('bookPaid').checked = true;
+
+      } catch (err) {
+        console.error('Booking error:', err);
+        showToast('Booking failed', err.message || 'Something went wrong. Please try again or call us.', true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> Confirm Booking';
+      }
+    }
+
+    function showConfirmModal(message) {
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmModal').classList.add('show');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('show');
+    }
+
+    // =========================================================================
+    // 6. Load FAQs
+    // =========================================================================
+    async function loadFAQs() {
+      try {
+        const { data: faqs, error } = await supabase
+          .from('faqs')
+          .select('*')
+          .eq('venue_id', VENUE_ID)
+          .eq('is_published', true)
+          .order('sort_order');
+
+        if (error) throw error;
+        renderFAQs(faqs || []);
+      } catch (err) {
+        console.error('Failed to load FAQs:', err);
+        renderFAQs([]);
+      }
+    }
+
+    function renderFAQs(faqs) {
+      const list = document.getElementById('faqList');
+
+      if (!faqs || faqs.length === 0) {
+        // Fallback FAQs
+        faqs = [
+          { question: 'How do I book a turf?', answer: 'Select your desired date, court, and time slot on this website. Once confirmed, you\'ll receive a booking confirmation via email.' },
+          { question: 'What is the cancellation policy?', answer: 'Cancellations made 24 hours in advance are fully refundable. Cancellations within 24 hours will be charged 50% of the booking amount. No-shows are non-refundable.' },
+          { question: 'What payment methods do you accept?', answer: 'We accept UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Net Banking, and Cash at the venue.' },
+          { question: 'Do you provide equipment?', answer: 'Yes, we provide basic equipment including balls, racquets, and bats. We recommend bringing your own gear for the best experience.' },
+          { question: 'What are your operating hours?', answer: 'We are open from 6:00 AM to 11:00 PM every day, including weekends and public holidays.' },
+          { question: 'Is there parking available?', answer: 'Yes, free parking is available for up to 30 cars and 50 two-wheelers.' },
+        ];
+      }
+
+      list.innerHTML = faqs.map((faq, i) => `
+        <div class="faq-item" onclick="toggleFaq(this)">
+          <div class="faq-question">
+            ${faq.question}
+            <i class="fas fa-chevron-down"></i>
+          </div>
+          <div class="faq-answer">${faq.answer}</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleFaq(el) {
+      el.classList.toggle('open');
+    }
+
+    // =========================================================================
+    // 7. Contact Form Submission
+    // =========================================================================
+    async function submitContact() {
+      const name = document.getElementById('contactName').value.trim();
+      const email = document.getElementById('contactEmail').value.trim();
+      const phone = document.getElementById('contactPhone').value.trim();
+      const subject = document.getElementById('contactSubject').value.trim();
+      const message = document.getElementById('contactMessage').value.trim();
+
+      if (!name || !email || !message) {
+        showToast('Missing fields', 'Please fill in your name, email, and message.', true);
+        return;
+      }
+
+      try {
+        const { error } = await supabase
+          .from('contact_messages')
+          .insert({
+            venue_id: VENUE_ID,
+            name,
+            email,
+            phone,
+            subject: subject || 'General enquiry',
+            message,
+          });
+
+        if (error) throw error;
+
+        showToast('Message sent!', 'We\'ve received your query and will get back to you within 24 hours.');
+
+        // Clear form
+        document.getElementById('contactName').value = '';
+        document.getElementById('contactEmail').value = '';
+        document.getElementById('contactPhone').value = '';
+        document.getElementById('contactSubject').value = '';
+        document.getElementById('contactMessage').value = '';
+      } catch (err) {
+        console.error('Contact error:', err);
+        showToast('Failed to send', err.message || 'Please try again or call us directly.', true);
+      }
+    }
+
+    // =========================================================================
+    // 8. Initialize
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCourts();
+      loadFAQs();
+    });
+  </script>
+</body>
+
+</html>

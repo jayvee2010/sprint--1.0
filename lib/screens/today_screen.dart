@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
 import '../widgets/shared_widgets.dart';
@@ -21,11 +21,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final wide = MediaQuery.of(context).size.width >= 900;
     
     // Calculate metrics
-    final slots = MockData.todaySlots;
+    final slots = DataRepository.todaySlots;
     
     // Occupancy right now
     int hourForNow = DateTime.now().hour;
-    if (hourForNow < MockData.openHour || hourForNow >= MockData.closeHour) {
+    if (hourForNow < DataRepository.openHour || hourForNow >= DataRepository.closeHour) {
       hourForNow = 18; // Default to 6 PM peak hour for demo if out of hours
     }
     final currentSlots = slots.where((s) => s.hour == hourForNow);
@@ -34,7 +34,7 @@ class _TodayScreenState extends State<TodayScreen> {
       s.status == SlotStatus.pending || 
       s.status == SlotStatus.platform
     ).length;
-    final totalCourts = MockData.courts.length;
+    final totalCourts = DataRepository.courts.length;
 
     final todayEarnings = slots.where((s) => 
       s.status == SlotStatus.confirmed || 
@@ -43,7 +43,7 @@ class _TodayScreenState extends State<TodayScreen> {
     ).fold<double>(0.0, (sum, slot) => sum + slot.price);
 
     // Unpaid bookings count
-    final unpaidBookings = MockData.upcomingBookings.where((b) => !b.paid).toList();
+    final unpaidBookings = DataRepository.upcomingBookings.where((b) => !b.paid).toList();
     final unpaidCount = unpaidBookings.length;
 
     return SingleChildScrollView(
@@ -240,8 +240,8 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Widget _buildLiveCourtView() {
-    final slots = MockData.todaySlots;
-    final hours = List.generate(MockData.closeHour - MockData.openHour, (i) => MockData.openHour + i);
+    final slots = DataRepository.todaySlots;
+    final hours = List.generate(DataRepository.closeHour - DataRepository.openHour, (i) => DataRepository.openHour + i);
 
     return SprintCard(
       padding: const EdgeInsets.all(SprintSpacing.md),
@@ -266,7 +266,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                for (final court in MockData.courts)
+                for (final court in DataRepository.courts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Row(
@@ -329,7 +329,7 @@ class _TodayScreenState extends State<TodayScreen> {
         children: [
           const SectionHeader(title: "Who's coming tonight"),
           const SizedBox(height: SprintSpacing.sm),
-          for (final b in MockData.upcomingBookings)
+          for (final b in DataRepository.upcomingBookings)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
@@ -366,7 +366,7 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Widget _buildRevenueChart() {
-    final data = MockData.revenueWeek;
+    final data = DataRepository.revenueWeek;
     return SprintCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

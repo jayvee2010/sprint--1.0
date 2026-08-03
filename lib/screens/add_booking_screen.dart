@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 import '../models/models.dart';
 import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
@@ -20,7 +20,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
   final _phoneController = TextEditingController();
   final _priceController = TextEditingController();
 
-  Court _selectedCourt = MockData.courts.first;
+  Court _selectedCourt = DataRepository.courts.first;
   DateTime _selectedDate = DateTime.now();
   int _selectedHour = 18; // default 6 PM
   String _selectedSource = 'Offline'; // default Offline/Call
@@ -114,7 +114,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
 
     // Call MockData static transaction updater to append state
-    MockData.addBookingToMockState(
+    DataRepository.addBooking(
       playerName: playerName,
       phone: phone,
       court: _selectedCourt,
@@ -223,7 +223,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                           style: const TextStyle(color: SprintColors.textPrimary, fontSize: 13),
                           decoration: _dropdownDecoration(),
                           items: [
-                            for (final court in MockData.courts)
+                            for (final court in DataRepository.courts)
                               DropdownMenuItem(
                                 value: court,
                                 child: Text('${court.name} (${court.sport.label})'),
@@ -288,7 +288,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                                     style: const TextStyle(color: SprintColors.textPrimary, fontSize: 13),
                                     decoration: _dropdownDecoration(),
                                     items: [
-                                      for (int h = MockData.openHour; h < MockData.closeHour; h++)
+                                      for (int h = DataRepository.openHour; h < DataRepository.closeHour; h++)
                                         DropdownMenuItem(
                                           value: h,
                                           child: Text(_formatHour(h)),

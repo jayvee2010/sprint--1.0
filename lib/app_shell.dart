@@ -6,7 +6,7 @@ import 'screens/pricing_screen.dart';
 import 'screens/transactions_screen.dart';
 import 'screens/manage_screen.dart';
 import 'screens/add_booking_screen.dart';
-import 'data/mock_data.dart';
+import 'data/data_repository.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});

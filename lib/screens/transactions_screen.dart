@@ -3,7 +3,7 @@ import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
 import '../widgets/shared_widgets.dart';
 import '../models/models.dart';
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -57,7 +57,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final wide = MediaQuery.of(context).size.width >= 900;
 
     // Filtered transaction items
-    final filteredTransactions = MockData.transactions.where((tx) {
+    final filteredTransactions = DataRepository.transactions.where((tx) {
       final matchesSearch = tx.playerName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           tx.id.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCourt = _selectedCourt == 'All' || tx.courtName.contains(_selectedCourt);

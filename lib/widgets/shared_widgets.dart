@@ -58,25 +58,28 @@ class SprintCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.all(SprintRadius.lg),
-        child: Stack(
-          children: [
-            Padding(
-              padding: accentColor == null
-                  ? padding
-                  : padding.add(const EdgeInsets.only(left: 4)),
-              child: child,
-            ),
-            if (accentColor != null)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 4,
-                child: Container(
-                  color: accentColor,
-                ),
+        child: Material(
+          color: Colors.transparent,
+          child: Stack(
+            children: [
+              Padding(
+                padding: accentColor == null
+                    ? padding
+                    : padding.add(const EdgeInsets.only(left: 4)),
+                child: child,
               ),
-          ],
+              if (accentColor != null)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 4,
+                  child: Container(
+                    color: accentColor,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -154,9 +157,9 @@ class SportChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: sport.color.withOpacity(0.15),
+        color: sport.color.withValues(alpha: 0.15),
         borderRadius: const BorderRadius.all(SprintRadius.pill),
-        border: Border.all(color: sport.color.withOpacity(0.4)),
+        border: Border.all(color: sport.color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -180,7 +183,7 @@ class SegmentBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: segment.color.withOpacity(0.15),
+        color: segment.color.withValues(alpha: 0.15),
         borderRadius: const BorderRadius.all(SprintRadius.pill),
       ),
       child: Text(

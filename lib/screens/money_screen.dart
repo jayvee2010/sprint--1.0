@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/mock_data.dart';
+import '../data/data_repository.dart';
 import '../theme/sprint_colors.dart';
 import '../theme/sprint_text_styles.dart';
 import '../widgets/shared_widgets.dart';
@@ -20,10 +20,10 @@ class _MoneyScreenState extends State<MoneyScreen> {
     final wide = MediaQuery.of(context).size.width >= 900;
 
     // Calculate weekly earnings dynamically
-    final weeklyEarnings = MockData.revenueWeek.fold<double>(0.0, (sum, p) => sum + p.revenue);
+    final weeklyEarnings = DataRepository.revenueWeek.fold<double>(0.0, (sum, p) => sum + p.revenue);
 
     // Filter slow times (demand below 0.5)
-    final slowTimes = MockData.pricingSuggestions.where((s) => s.demand < 0.5).toList();
+    final slowTimes = DataRepository.pricingSuggestions.where((s) => s.demand < 0.5).toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(SprintSpacing.lg),
@@ -90,7 +90,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
               const Divider(height: 24, color: SprintColors.border),
               Text("DAILY BREAKDOWN THIS WEEK", style: SprintTextStyles.labelMedium.copyWith(color: SprintColors.textSecondary)),
               const SizedBox(height: 8),
-              for (final p in MockData.revenueWeek)
+              for (final p in DataRepository.revenueWeek)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -312,7 +312,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
 
   Widget _buildProfitLossCard(double weeklyEarnings) {
     // Platform commission deducted dynamically: 15% platforms commission on platform bookings
-    final platformBookingsSum = MockData.todaySlots
+    final platformBookingsSum = DataRepository.todaySlots
         .where((s) => s.status == SlotStatus.platform)
         .fold<double>(0.0, (sum, s) => sum + s.price);
     final commissionDeducted = platformBookingsSum * 0.15;
