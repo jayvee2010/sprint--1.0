@@ -4,7 +4,7 @@ import { forwardRef, HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+interface CardProps extends React.ComponentPropsWithoutRef<typeof motion.div> {
   glass?: boolean;
   hover?: boolean;
 }
@@ -36,7 +36,9 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 
 Card.displayName = "Card";
 
-interface CardHeaderProps extends HTMLAttributes<HTMLDivElement> {}
+interface CardHeaderProps extends HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode;
+}
 
 const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
   ({ className, ...props }, ref) => (
@@ -50,7 +52,9 @@ const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
 
 CardHeader.displayName = "CardHeader";
 
-interface CardTitleProps extends HTMLAttributes<HTMLHeadingElement> {}
+interface CardTitleProps extends HTMLAttributes<HTMLHeadingElement> {
+  children?: React.ReactNode;
+}
 
 const CardTitle = forwardRef<HTMLHeadingElement, CardTitleProps>(
   ({ className, ...props }, ref) => (
@@ -67,7 +71,9 @@ const CardTitle = forwardRef<HTMLHeadingElement, CardTitleProps>(
 
 CardTitle.displayName = "CardTitle";
 
-interface CardDescriptionProps extends HTMLAttributes<HTMLParagraphElement> {}
+interface CardDescriptionProps extends HTMLAttributes<HTMLParagraphElement> {
+  children?: React.ReactNode;
+}
 
 const CardDescription = forwardRef<HTMLParagraphElement, CardDescriptionProps>(
   ({ className, ...props }, ref) => (
@@ -84,7 +90,9 @@ const CardDescription = forwardRef<HTMLParagraphElement, CardDescriptionProps>(
 
 CardDescription.displayName = "CardDescription";
 
-interface CardContentProps extends HTMLAttributes<HTMLDivElement> {}
+interface CardContentProps extends HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode;
+}
 
 const CardContent = forwardRef<HTMLDivElement, CardContentProps>(
   ({ className, ...props }, ref) => (
@@ -94,7 +102,9 @@ const CardContent = forwardRef<HTMLDivElement, CardContentProps>(
 
 CardContent.displayName = "CardContent";
 
-interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {}
+interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode;
+}
 
 const CardFooter = forwardRef<HTMLDivElement, CardFooterProps>(
   ({ className, ...props }, ref) => (

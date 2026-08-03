@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ──────────────────────────────────────────────
@@ -34,19 +33,20 @@ model User {
   playerProfile       PlayerProfile?
   ownerProfile        OwnerProfile?
   venueReviews        VenueReview[]
-  bookings            Booking[]
+  bookings            Booking[]           @relation("BookingPlayerRef")
   bookingPlayers      BookingPlayer[]
   posts               Post[]
   comments            Comment[]
   friendRequestsSent  FriendRequest[]     @relation("FriendRequestsSent")
   friendRequestsRecv  FriendRequest[]     @relation("FriendRequestsReceived")
   friendships         Friendship[]        @relation("UserFriendships")
+  friendOf            Friendship[]        @relation("UserFriendOf")
   communities         CommunityMember[]
   rewards             RewardTransaction[]
   notifications       Notification[]
   healthData          HealthData[]
   giftCards           GiftCard[]
-  giftCardsRedeemed   GiftCardRedeemed[]
+  giftCardsRedeemed   GiftCard[]          @relation("GiftCardRedeemed")
   sportsPreferences   SportPreference[]
   calendarEvents      CalendarEvent[]
   matchStats          MatchStat[]
@@ -55,10 +55,10 @@ model User {
   leaderboardEntries  LeaderboardEntry[]
   refundRequests      RefundRequest[]
   sessions            SessionBundle[]
-  sessionUsage        SessionUsage[]
   qrCodes             QRCode[]
-  bookingsAsPlayer    Booking[]           @relation("BookingPlayerRef")
   couponsRedeemed     CouponRedemption[]
+  transactions        Transaction[]
+  likes               Like[]
 
   @@map("users")
 }
@@ -221,10 +221,11 @@ model Venue {
   slots        BookingSlot[]
   schedules    PricingRule[]
   stats        PlayerVenueStats[]
-  posts        Post[]
   events       CommunityEvent[]
   faqs         FAQ[]
   qrCodes      QRCode[]
+  communities  Community[]
+  matches      Match[]
 
   @@map("venues")
 }
@@ -242,6 +243,8 @@ model Sport {
   preferences  SportPreference[]
   matches      Match[]
   leaderboards LeaderboardEntry[]
+  communities  Community[]
+  newsArticles NewsArticle[]
 
   @@map("sports")
 }
@@ -485,7 +488,7 @@ model SessionUsage {
   id           String   @id @default(uuid())
   bundleId     String
   bundle       SessionBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
-  bookingId    String
+  bookingId    String   @unique
   booking      Booking  @relation(fields: [bookingId], references: [id])
   usedAt       DateTime @default(now())
 
@@ -624,7 +627,7 @@ model Friendship {
   userId    String
   user      User     @relation("UserFriendships", fields: [userId], references: [id], onDelete: Cascade)
   friendId  String
-  friend    User     @relation(fields: [friendId], references: [id], onDelete: Cascade)
+  friend    User     @relation("UserFriendOf", fields: [friendId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   @@unique([userId, friendId])

@@ -26,6 +26,8 @@ export interface VenueType {
   courts: CourtType[];
   amenities: AmenityType[];
   distance?: number;
+  phone?: string | null;
+  email?: string | null;
 }
 
 export interface CourtType {
@@ -65,6 +67,7 @@ export interface BookingSlotType {
 export interface BookingType {
   id: string;
   bookingNumber: string;
+  userId?: string;
   venueId: string;
   courtId: string;
   date: string;
