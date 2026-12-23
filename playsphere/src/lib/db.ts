@@ -11,6 +11,8 @@ export async function dbQuery<T>(
     // Try Prisma first
     return await prismaFn();
   } catch (error: any) {
+    // Never silently substitute shared demo data in production.
+    if (process.env.NODE_ENV !== "development" || process.env.ENABLE_MOCK_DB !== "true") throw error;
     // If database connection fails (or tables don't exist yet)
     const errorMsg = error?.message || "";
     if (
