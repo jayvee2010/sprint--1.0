@@ -31,3 +31,8 @@ A private role-switching demo. The static owner interface is retained with a new
 Six integration tests cover server-side prices, session isolation in player booking history, competing reservations, owner blocks and prices, payment sync, cancellation, and stale/invalid owner changes. The private Site access gate is the only real authentication boundary; the role switch is for demonstration, not production authorization. Real payments, refunds, authentication, multi-venue discovery and messaging are not connected. Do not deploy publicly with real customer or payment data.
 
 The original Flutter/PlaySphere projects are unchanged; this is a separate full-stack web prototype.
+
+
+## Sprint Matchday refresh
+The player app now includes a branded discovery experience, individual court profiles, and a Matchday planning view. Owners can publish facility, dimension, surface, rules and equipment information from **Venue profile**. All booking, pricing, blocking, payment status and court metadata changes use the existing shared D1 state with optimistic concurrency.
+Matchday offers a device-local checklist, estimated squad split and copyable plan, plus Kothrud sports store listings and Google Maps area searches. Venue details and images are illustrative; shops are area directory listings checked December 2026, not live inventory or measured distances. The private prototype does not collect payments or offer production role authentication.

@@ -3,6 +3,13 @@ export const HOURS=Array.from({length:16},(_,i)=>i+6);
 export const indiaDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const shift=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 export const court=id=>COURTS.find(c=>c.id===id);
+export const PROFILE_FIELDS={format:60,dimensions:60,surface:100,environment:100,facilities:300,gear:300,rules:500,description:500};
+export function defaultVenueProfile(){return {name:'Greenfield Sports Arena',location:'Kothrud, Pune',arrival:'Arrive 15 minutes early. Check in at the reception; parking and drinking water are available.',courts:{
+ t1:{format:'5 vs 5 · up to 10 players',dimensions:'30 × 18 m',surface:'Artificial grass',environment:'Outdoor · floodlit',facilities:'Changing area; Drinking water; Washrooms; Two goalposts; On-site parking',gear:'Bring turf shoes and a football; bibs available at reception (confirm with venue)',rules:'No metal studs. Arrive 15 min before kick-off. Finish on time for the next group.',description:'A fenced, floodlit small-sided football pitch for a quick competitive game with friends.'},
+ t2:{format:'6 vs 6 · up to 12 players',dimensions:'27 × 15 m',surface:'Synthetic turf',environment:'Outdoor · floodlit · netted',facilities:'Full net enclosure; Washrooms; Drinking water; Seating; On-site parking',gear:'Bring bats and tennis balls; stumps provided (confirm with venue)',rules:'Tennis-ball cricket only. No hard leather balls. Keep all play inside the enclosure.',description:'An enclosed box cricket arena with space for short-format team matches, day or night.'},
+ p1:{format:'Singles / doubles · 2–4 players',dimensions:'13.4 × 6.1 m',surface:'Acrylic hard court',environment:'Outdoor · floodlit',facilities:'Regulation-style markings; Net; Washrooms; Drinking water; Seating',gear:'Bring paddles and pickleballs; check rental availability with reception',rules:'Non-marking court shoes only. Keep the court dry and clear of loose equipment.',description:'A marked hard court for casual rallies, doubles games and new players learning the sport.'}
+ }}}
+export function validateVenueProfile(p){if(!p||typeof p!=='object'||Array.isArray(p))return false;const valid=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;return valid(p.name,100)&&valid(p.location,150)&&valid(p.arrival,500)&&!!p.courts&&COURTS.every(c=>p.courts[c.id]&&Object.entries(PROFILE_FIELDS).every(([k,n])=>valid(p.courts[c.id][k],n)))}
 export function seed(TODAY=indiaDate()){
  const players=[
  {id:'c1',name:'Arjun Mehta',phone:'9000000001',visits:18,spend:22500,last:shift(TODAY,-2),note:'Usually books evening football.',reliability:98},
@@ -20,7 +27,7 @@ export function seed(TODAY=indiaDate()){
  samples.forEach(x=>add(TODAY,...x));
  for(let i=1;i<=6;i++){let d=shift(TODAY,-i);for(let j=0;j<7+i%4;j++){const c=COURTS[j%3].id,h=7+Math.floor(j/3)*3+(i%2);add(d,c,h,['c1','c2','c4','c5','c7','c8'][(j+i)%6],court(c).base,'Direct','checked')}} 
  add(shift(TODAY,1),'t1',18,'c1',1200,'App');add(shift(TODAY,1),'t2',19,'c4',0,'WhatsApp');
- return {players,bookings,blocks:[{date:TODAY,court:'t2',start:13,duration:2,reason:'Maintenance'}],rates:[],waitlist:[{id:'w1',player:'c3',court:'t1',date:TODAY,start:17,duration:1},{id:'w2',player:'c6',court:'t2',date:TODAY,start:19,duration:1}],campaigns:[]};
+ return {venueProfile:defaultVenueProfile(),players,bookings,blocks:[{date:TODAY,court:'t2',start:13,duration:2,reason:'Maintenance'}],rates:[],waitlist:[{id:'w1',player:'c3',court:'t1',date:TODAY,start:17,duration:1},{id:'w2',player:'c6',court:'t2',date:TODAY,start:19,duration:1}],campaigns:[]};
 }
 export function validDate(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d}
 export function validSlot(b){return b&&validDate(b.date)&&!!court(b.court)&&Number.isInteger(b.start)&&Number.isInteger(b.duration)&&b.duration>=1&&b.duration<=16&&b.start>=6&&b.start+b.duration<=22}
@@ -30,6 +37,7 @@ export function slotPrice(state,date,c,h){const r=[...state.rates].reverse().fin
 export function priceFor(state,b){return Array.from({length:b.duration},(_,i)=>slotPrice(state,b.date,b.court,b.start+i)).reduce((a,b)=>a+b,0)}
 export function futureHour(date,h){const now=new Date();const today=indiaDate();if(date>today)return true;if(date<today)return false;const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(now));return h>hour}
 export function validateState(s){
+ if(s?.venueProfile!==undefined&&!validateVenueProfile(s.venueProfile))return false;
  const arrays=['players','bookings','blocks','rates','waitlist','campaigns'];if(!s||arrays.some(k=>!Array.isArray(s[k])||s[k].length>10000))return false;
  const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
  const str=(x,n=500)=>typeof x==='string'&&x.length<=n;

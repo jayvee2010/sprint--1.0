@@ -1,4 +1,4 @@
-import {COURTS,HOURS,indiaDate,shift,court,seed,validDate,validSlot,occupied,canBook,slotPrice,priceFor,futureHour,validateState} from './model.js';
+import {COURTS,HOURS,indiaDate,shift,court,seed,validDate,validSlot,occupied,canBook,slotPrice,priceFor,futureHour,validateState,defaultVenueProfile,validateVenueProfile} from './model.js';
 
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
@@ -9,7 +9,7 @@ async function snapshot(db){
  let row=await db.prepare('SELECT version,payload FROM demo_state WHERE id=?').bind(DB_ID).first();
  if(!row){await db.prepare('INSERT OR IGNORE INTO demo_state (id,version,payload) VALUES (?,0,?)').bind(DB_ID,JSON.stringify(seed())).run();row=await db.prepare('SELECT version,payload FROM demo_state WHERE id=?').bind(DB_ID).first();}
  if(!row)throw new Error('Unable to initialize demo database');
- return {version:row.version,state:JSON.parse(row.payload)}
+ const state=JSON.parse(row.payload);if(!validateVenueProfile(state.venueProfile))state.venueProfile=defaultVenueProfile();return {version:row.version,state}
 }
 async function commit(db,version,state){
  const r=await db.prepare('UPDATE demo_state SET version=version+1,payload=? WHERE id=? AND version=?').bind(JSON.stringify(state),DB_ID,version).run();
@@ -24,7 +24,7 @@ async function playerKey(request){
 function projectBooking(b){return {id:b.id,date:b.date,court:b.court,start:b.start,duration:b.duration,price:b.price,paid:b.paid,status:b.status,refundDue:b.refundDue||0,source:b.source}}
 function rangeDate(d){const today=indiaDate();return validDate(d)&&d>=today&&d<=shift(today,30)}
 function playerView(state,date,key){
- return {venue:{name:'Greenfield Sports Arena',location:'Kothrud, Pune'},date,today:indiaDate(),courts:COURTS.map(c=>({...c,slots:HOURS.map(h=>({hour:h,available:futureHour(date,h)&&!occupied(state,date,c.id,h),past:!futureHour(date,h),price:slotPrice(state,date,c.id,h),basePrice:c.base+(h>=17?200:0)}))})),bookings:state.bookings.filter(b=>b.customerKey===key).map(projectBooking).sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start)};
+ return {venue:{name:state.venueProfile.name,location:state.venueProfile.location,arrival:state.venueProfile.arrival},date,today:indiaDate(),courts:COURTS.map(c=>({...c,profile:state.venueProfile.courts[c.id],slots:HOURS.map(h=>({hour:h,available:futureHour(date,h)&&!occupied(state,date,c.id,h),past:!futureHour(date,h),price:slotPrice(state,date,c.id,h),basePrice:c.base+(h>=17?200:0)}))})),bookings:state.bookings.filter(b=>b.customerKey===key).map(projectBooking).sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start)};
 }
 const bodyLimit=1024*1024;
 async function readBody(req){
@@ -76,6 +76,7 @@ async function api(request,env,url){
   if(method==='PUT'){
    let data;try{data=await readBody(request)}catch{return error('Invalid request')}
    if(!Number.isSafeInteger(data?.version)||!validateState(data.state))return error('Invalid or overlapping demo data.',422);
+   if(!data.state.venueProfile)data.state.venueProfile=defaultVenueProfile();
    if(await commit(env.DB,data.version,data.state))return json({version:data.version+1,state:data.state});
    const current=await snapshot(env.DB);return json({...current,message:'The player app or another owner changed this data. Latest version loaded; please repeat your action.'},409)
   }
