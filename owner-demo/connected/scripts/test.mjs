@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDB} from './sqlite-adapter.mjs';
+import worker from '../dist/server/index.js';
+import {COURTS,seed,validateState,indiaDate,shift} from '../worker/model.js';
+const player='a'.repeat(48),other='b'.repeat(48),date=shift(indiaDate(),1);
+const env=()=>({DB:createDB()});
+async function req(e,path,method='GET',data,key=player){
+ const r=await worker.fetch(new Request('https://sprint.test'+path,{method,headers:{'x-demo-player':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),e);
+ return {status:r.status,body:await r.json()};
+}
+const read=(e)=>req(e,'/api/owner/state');
+const write=(e,s)=>req(e,'/api/owner/state','PUT',s);
+const readPlayer=(e,key=player)=>req(e,'/api/player?date='+date,'GET',null,key);
+const book=(e,override={},key=player)=>req(e,'/api/player/bookings','POST',{date,court:'t1',start:12,duration:1,quotedPrice:1000,requestId:'test-request-1234567890',...override},key);
+test('shared seed has valid inventory and HTML routes',async()=>{const e=env();assert.ok(validateState(seed()));for(const path of ['/','/play','/owner']){const res=await worker.fetch(new Request('https://sprint.test'+path),e);assert.equal(res.status,200);assert.match(await res.text(),path==='/owner'?/Venue Operations/:/Find your next game/)}assert.equal((await read(e)).status,200)});
+test('player booking uses authoritative price and becomes owner reservation; isolated player histories',async()=>{const e=env();const result=await book(e);assert.equal(result.status,201);const booking=result.body.booking;assert.equal(booking.price,1000);assert.equal(booking.paid,0);assert.equal(booking.source,'App');const current=(await read(e)).body;assert.ok(current.state.bookings.some(b=>b.id===booking.id));assert.equal((await readPlayer(e)).body.bookings[0].id,booking.id);assert.equal((await readPlayer(e,other)).body.bookings.length,0);assert.equal((await readPlayer(e)).body.courts[0].slots.find(s=>s.hour===12).available,false);assert.equal((await book(e)).body.booking.id,booking.id)});
+test('two competing clients cannot book same hour',async()=>{const e=env();const results=await Promise.all([book(e),book(e,{requestId:'second-request-1234567890'},other)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);const current=(await read(e)).body;assert.equal(current.state.bookings.filter(b=>b.date===date&&b.court==='t1'&&b.start===12&&b.status==='confirmed').length,1)});
+test('owner locks, prices, and payment appear on player side',async()=>{const e=env();let current=(await read(e)).body;current.state.blocks.push({date,court:'t1',start:11,duration:1,reason:'Maintenance'});current.state.rates.push({id:'test-rate',date,court:'t1',start:12,duration:1,price:800,label:'Deal'});assert.equal((await write(e,current)).status,200);let p=(await readPlayer(e)).body.courts[0].slots;assert.equal(p.find(s=>s.hour===11).available,false);assert.equal(p.find(s=>s.hour===12).price,800);assert.equal((await book(e)).status,409);const reservation=await book(e,{quotedPrice:800});assert.equal(reservation.status,201);current=(await read(e)).body;const b=current.state.bookings.find(x=>x.id===reservation.body.booking.id);b.paid=800;b.method='Cash';assert.equal((await write(e,current)).status,200);assert.equal((await readPlayer(e)).body.bookings[0].paid,800)});
+test('customer cancellation releases slot, reflects owner status and refuses other session',async()=>{const e=env();const b=(await book(e)).body.booking;assert.equal((await req(e,'/api/player/bookings/'+b.id+'/cancel','POST',null,other)).status,404);assert.equal((await req(e,'/api/player/bookings/'+b.id+'/cancel','POST')).status,200);assert.equal((await readPlayer(e)).body.courts[0].slots.find(s=>s.hour===12).available,true);assert.equal((await read(e)).body.state.bookings.find(x=>x.id===b.id).status,'cancelled')});
+test('stale owner mutation is rejected and invalid overlaps rejected',async()=>{const e=env();const old=(await read(e)).body;await book(e);assert.equal((await write(e,old)).status,409);const cur=(await read(e)).body;cur.state.blocks.push({date,court:'t1',start:12,duration:1,reason:'Overlap'});assert.equal((await write(e,cur)).status,422);assert.equal((await book(e,{start:21,duration:2,quotedPrice:2400})).status,400)});

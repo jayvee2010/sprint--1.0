@@ -1,0 +1,10 @@
+import {readFile,writeFile,mkdir,rm,readdir,cp} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..');process.chdir(root);
+const [owner,player,model,worker]=await Promise.all(['web/owner.html','web/player.html','worker/model.js','worker/index.js'].map(p=>readFile(p,'utf8')));
+const assets={};for(const name of await readdir('web/assets'))if(name.endsWith('.webp'))assets[name]=(await readFile('web/assets/'+name)).toString('base64');
+const code='const OWNER_HTML='+JSON.stringify(owner)+';\nconst PLAYER_HTML='+JSON.stringify(player)+';\nconst ASSETS='+JSON.stringify(assets)+';\n'+model.replace(/^export /gm,'')+'\n'+worker.replace(/^import .*?;\s*/,'');
+await rm('dist',{recursive:true,force:true});await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});
+await writeFile('dist/server/index.js',code);await cp('.openai/hosting.json','dist/.openai/hosting.json');await cp('drizzle','dist/drizzle',{recursive:true});
+const m=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));if(typeof m.default.fetch!=='function')throw Error('Worker entrypoint missing');
+console.log('Built Sprint connected demo');
